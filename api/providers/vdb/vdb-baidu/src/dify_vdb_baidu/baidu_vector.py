@@ -354,13 +354,13 @@ class BaiduVector(BaseVector):
 
             # Wait for table created
             timeout = self._client_config.rebuild_index_timeout_in_seconds  # default 5 minutes timeout
-            start_time = time.time()
+            start_time = time.monotonic()
             while True:
                 time.sleep(1)
                 table = self._db.describe_table(self._collection_name)
                 if table.state == TableState.NORMAL:
                     break
-                if time.time() - start_time > timeout:
+                if time.monotonic() - start_time > timeout:
                     raise TimeoutError(f"Table creation timeout after {timeout} seconds")
             redis_client.set(table_exist_cache_key, 1, ex=3600)
             # rebuild vector index immediately after table created, make sure index is ready
@@ -369,13 +369,13 @@ class BaiduVector(BaseVector):
             self._wait_for_index_ready(table, timeout)
 
     def _wait_for_index_ready(self, table, timeout: int = 3600):
-        start_time = time.time()
+        start_time = time.monotonic()
         while True:
             time.sleep(1)
             index = table.describe_index(self.vector_index)
             if index.state == IndexState.NORMAL:
                 break
-            if time.time() - start_time > timeout:
+            if time.monotonic() - start_time > timeout:
                 raise TimeoutError(f"Index rebuild timeout after {timeout} seconds")
 
 
